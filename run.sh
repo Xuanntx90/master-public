@@ -39,10 +39,13 @@ mkdir -p "$WORK_DIR"
 cd "$WORK_DIR"
 
 # Thử clone với SSH trước (nếu có key), fallback PAT
-if git clone "$PRIVATE_REPO" . 2>/dev/null; then
+# Tắt host key checking để không hỏi xác nhận fingerprint
+GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+
+if GIT_SSH_COMMAND="$GIT_SSH_COMMAND" git clone "$PRIVATE_REPO" . 2>/dev/null; then
     echo -e "${GREEN}✅ Clone thành công (SSH)${NC}"
 elif [ -n "$GITHUB_PAT" ]; then
-    git clone "https://$GITHUB_PAT@github.com/Xuanntx90/master-setup.git" .
+    git clone "https://$GITHUB_PAT@github.com/Xuanntx90/master-setup.git" . 2>/dev/null
     echo -e "${GREEN}✅ Clone thành công (PAT)${NC}"
 else
     echo -e "${YELLOW}⚠️  Cần xác thực để clone private repo.${NC}"
@@ -52,7 +55,7 @@ else
     read -p "Chọn [1-2]: " auth_choice
     case $auth_choice in
         1)
-            git clone "$PRIVATE_REPO" . || { echo -e "${RED}❌ Clone thất bại! Kiểm tra SSH key.${NC}"; exit 1; }
+            GIT_SSH_COMMAND="$GIT_SSH_COMMAND" git clone "$PRIVATE_REPO" . || { echo -e "${RED}❌ Clone thất bại! Kiểm tra SSH key.${NC}"; exit 1; }
             ;;
         2)
             read -s -p "Nhập PAT (ghp_xxx): " PAT; echo
